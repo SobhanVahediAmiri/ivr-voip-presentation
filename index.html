@@ -1635,6 +1635,32 @@ document.addEventListener("keydown",function(e){
   else if(e.key==="End"){go(6)}
   else if(/^[1-7]$/.test(e.key)){go(+e.key-1)}
 });
+
+/* ================= subtle tactile click sound ================= */
+function playClick(){
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var t=audioCtx.currentTime;
+    var osc=audioCtx.createOscillator();
+    var gain=audioCtx.createGain();
+    osc.type="triangle";
+    osc.frequency.setValueAtTime(650,t);
+    osc.frequency.exponentialRampToValueAtTime(160,t+0.025);
+    gain.gain.setValueAtTime(0.05,t);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t+0.025);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t+0.028);
+  }catch(e){}
+}
+document.addEventListener("click",function(e){
+  if(!e.isTrusted)return;
+  var btn=e.target.closest("button");
+  if(!btn||btn.disabled||btn.classList.contains("key"))return;
+  playClick();
+});
 go(0);
 </script>
 </body>
