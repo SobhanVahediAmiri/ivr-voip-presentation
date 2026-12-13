@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>از شماره‌گیری تا پاسخ — ارائه تعاملی VoIP</title>
+<meta name="description" content="ارائه تعاملی فارسی درباره تلفن گویای استعلام عیار طلا: مسیر یک تماس VoIP با Asterisk، از شماره‌گیری و ورود کد با DTMF تا استعلام از API سایت و اعلام عیار.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Vazirmatn:wght@100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-stage:#edf2f7;
+  --paper:#f4f7fb; --paper2:#e6edf6; --panel:#ffffff; --ink:#0f172a; --ink2:#334155;
+  --muted:#64748b; --line:#dbe4f0; --line2:#c5d2e2;
+  --teal:#0d9488; --teal-soft:#d9f3ef; --amber:#d97706; --amber-soft:#fef3c7;
+  --red:#dc2626; --red-soft:#fee2e2; --navy:#0b132b;
+  --primary:#1d4ed8; --primary-soft:rgba(29,78,216,.1);
+  --dark-card:#0f172a; --dark-grad:linear-gradient(135deg,#0b132b 0%,#1e3a8a 100%);
+  --grid-dot:rgba(29,78,216,.085);
+  --radius:14px;
+  --shadow:0 1px 0 rgba(15,23,42,.04),0 18px 42px -18px rgba(15,23,42,.18);
+}
+body.dark{
+  --bg-stage:#030712;
+  --paper:#131d33; --paper2:#1a2642; --panel:#0b1221; --ink:#f8fafc; --ink2:#cbd5e1;
+  --muted:#94a3b8; --line:#1e293b; --line2:#334155;
+  --teal:#2dd4bf; --teal-soft:rgba(45,212,191,.15); --amber:#fbbf24; --amber-soft:rgba(251,191,36,.15);
+  --red:#f87171; --red-soft:rgba(248,113,113,.15); --navy:#060b18;
+  --primary:#60a5fa; --primary-soft:rgba(96,165,250,.16);
+  --dark-card:#060b18; --dark-grad:linear-gradient(135deg,#0f172a 0%,#172554 100%);
+  --grid-dot:rgba(96,165,250,.09);
+  --shadow:0 1px 0 rgba(0,0,0,.35),0 22px 52px -16px rgba(0,0,0,.65);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg-stage);color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s}
+button{font-family:inherit;cursor:pointer;color:inherit;background:none;border:none}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",monospace;direction:ltr;unicode-bidi:isolate}
+::selection{background:var(--teal-soft);color:var(--ink)}
+
+/* ---------- app frame ---------- */
+.app{display:grid;grid-template-columns:252px 1fr;height:100dvh}
+main{display:grid;grid-template-rows:58px 1fr 62px;min-width:0;min-height:0}
+
+/* sidebar (chapter rail) */
+.rail{background:linear-gradient(180deg,#080f22 0%,#0f1c3b 100%);color:#e2e8f0;display:flex;flex-direction:column;padding:20px 16px 14px;gap:14px;min-height:0;border-left:1px solid rgba(148,163,184,.12)}
+.rail-brand{border-bottom:1px solid rgba(148,163,184,.16);padding-bottom:14px}
+.rail-brand .course{font-size:11.5px;color:#5eead4;letter-spacing:.02em;font-weight:700}
+.rail-brand h1{font-size:19px;font-weight:800;line-height:1.5;margin-top:4px;color:#fff}
+.rail-brand .sub{font-size:12px;color:#94a3b8;line-height:1.8;margin-top:2px}
+.rail nav{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow-y:auto}
+.ch-btn{display:flex;align-items:center;gap:10px;text-align:right;padding:9px 10px;border-radius:10px;color:#cbd5e1;font-size:13.5px;font-weight:600;line-height:1.5;transition:background .15s,color .15s;width:100%}
+.ch-btn .num{font-family:"IBM Plex Mono",monospace;font-size:11px;width:24px;height:24px;flex:none;display:grid;place-items:center;border:1px solid rgba(148,163,184,.32);border-radius:7px;color:#94a3b8;direction:ltr}
+.ch-btn .t{flex:1}
+.ch-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+.ch-btn.active{background:linear-gradient(90deg,#1d4ed8,#0d9488);color:#fff;box-shadow:0 8px 20px -8px rgba(13,148,136,.55)}
+.ch-btn.active .num{border-color:transparent;color:#fff;background:rgba(255,255,255,.22)}
+.ch-btn.done .num{background:#0d9488;border-color:#0d9488;color:#fff}
+.rail-foot{border-top:1px solid rgba(148,163,184,.16);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.progress-track{height:5px;background:rgba(148,163,184,.18);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#2dd4bf);border-radius:99px;transition:width .45s cubic-bezier(.4,0,.2,1);width:14.28%}
+.rail-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8}
+
+/* top bar */
+.topbar{display:flex;align-items:center;gap:10px;padding:0 26px;border-bottom:1px solid var(--line);background:var(--panel)}
+.topbar .crumb{font-size:13px;color:var(--muted);font-weight:600}
+.topbar .crumb b{color:var(--ink)}
+.topbar .spacer{flex:1}
+.tool-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid var(--line2);border-radius:9px;font-size:13px;font-weight:700;background:var(--paper);transition:border-color .15s,background .15s,color .15s;min-height:38px}
+.tool-btn:hover{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.tool-btn svg{width:16px;height:16px;flex:none}
+
+/* stage + chapters */
+.stage{
+  position:relative;min-height:0;
+  background-color:var(--bg-stage);
+  background-image:
+    radial-gradient(circle at 14% 18%,rgba(29,78,216,.07),transparent 42%),
+    radial-gradient(circle at 86% 84%,rgba(13,148,136,.07),transparent 46%),
+    radial-gradient(var(--grid-dot) 1.2px,transparent 1.2px);
+  background-size:100% 100%,100% 100%,24px 24px;
+}
+.chapter{position:absolute;inset:0;padding:24px 30px;display:none;flex-direction:column;min-height:0}
+.chapter.active{display:flex;animation:chapIn .38s cubic-bezier(.3,.7,.3,1)}
+@keyframes chapIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.chapter.active{animation:none}*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+.ch-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,34%) 1fr;gap:26px}
+.ch-text{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:none;padding-left:2px}
+.ch-text::-webkit-scrollbar{display:none}
+.kicker{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:right;font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--teal);text-transform:uppercase}
+.ch-text h2{font-size:clamp(27px,2.5vw,40px);font-weight:850;line-height:1.45;margin:8px 0 10px;color:var(--ink)}
+.lead{font-size:clamp(15px,1.15vw,18px);line-height:2;color:var(--ink2)}
+.points{list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:0}
+.points li{padding:11px 2px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.95;color:var(--ink2);display:flex;gap:10px}
+.points li:last-child{border-bottom:1px solid var(--line)}
+.points .dot{flex:none;width:7px;height:7px;border-radius:2px;background:var(--teal);margin-top:11px}
+.points b{color:var(--ink)}
+.takeaway{margin-top:auto;padding-top:16px}
+.takeaway .box{background:var(--dark-grad);color:#f8fafc;border:1px solid rgba(56,189,248,.18);border-radius:var(--radius);padding:15px 18px;font-size:15px;line-height:1.95;font-weight:600;box-shadow:0 12px 26px -14px rgba(15,23,42,.5)}
+.takeaway .box .lbl{display:block;font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:right;font-size:10.5px;letter-spacing:.14em;color:#5eead4;margin-bottom:5px}
+
+/* simulator panel */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sim-head{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--paper2)}
+.sim-head .ttl{font-weight:800;font-size:14.5px}
+.sim-head .tag{font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:10.5px;font-weight:700;color:var(--teal);background:var(--teal-soft);border:1px solid rgba(13,148,136,.35);border-radius:99px;padding:2px 9px}
+.sim-head .spacer{flex:1}
+.sim-head .hint{font-size:12px;color:var(--muted)}
+.sim-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:20px 22px;overflow-y:auto;scrollbar-width:thin}
+.sim-foot{border-top:1px solid var(--line);padding:13px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;font-size:14px;font-weight:800;border:1px solid var(--line2);background:var(--paper);transition:all .15s;min-height:42px}
+.btn:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:linear-gradient(135deg,#1d4ed8,#0d9488);border-color:transparent;color:#fff}
+.btn.primary:hover:not(:disabled){background:linear-gradient(135deg,#1e40af,#0f766e);color:#fff}
+.btn.dark{background:var(--dark-card);border-color:var(--line2);color:#f8fafc}
+.btn.dark:hover:not(:disabled){border-color:var(--teal);color:#5eead4}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:16px;height:16px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{padding:9px 16px;font-size:13.5px;font-weight:700;color:var(--ink2);transition:all .15s;min-height:40px}
+.seg button + button{border-right:1px solid var(--line)}
+.seg button.on{background:var(--primary);color:#fff}
+.seg button:hover:not(.on){background:var(--paper2)}
+
+/* bottom nav */
+.bottombar{display:flex;align-items:center;gap:14px;padding:0 26px;border-top:1px solid var(--line);background:var(--panel)}
+.nav-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:10px;font-weight:800;font-size:14.5px;border:1px solid var(--line2);background:var(--paper);min-height:44px;transition:all .15s}
+.nav-btn:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.nav-btn.next{background:linear-gradient(135deg,#1d4ed8,#0d9488);color:#fff;border-color:transparent;padding-inline:30px}
+.nav-btn.next:hover:not(:disabled){background:linear-gradient(135deg,#1e40af,#0f766e);color:#fff}
+.nav-btn:disabled{opacity:.4;cursor:not-allowed}
+.nav-btn svg{width:17px;height:17px}
+.bottombar .counter{font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:13px;color:var(--muted);font-weight:600}
+
+/* ---------- cover ---------- */
+.cover-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,46%) 1fr;gap:42px;align-items:center}
+.cover-text{display:flex;flex-direction:column;justify-content:center;min-height:0;overflow-y:auto;scrollbar-width:none}
+.cover-text::-webkit-scrollbar{display:none}
+.cover-text h2{font-size:clamp(38px,3.6vw,60px);font-weight:900;line-height:1.35;margin:12px 0 14px}
+.cover-text h2 .hl{color:var(--primary);background:linear-gradient(135deg,var(--primary),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cover-text .lead{font-size:clamp(16px,1.3vw,19px)}
+.cover-meta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.meta-chip{border:1px solid var(--line2);background:var(--panel);border-radius:10px;padding:9px 15px;font-size:13px;font-weight:700;color:var(--ink2);box-shadow:0 4px 12px -8px rgba(15,23,42,.15)}
+.meta-chip b{color:var(--primary)}
+.cover-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.cover-actions .btn{padding:14px 30px;font-size:16px;border-radius:12px}
+.sim.route-panel{display:flex;flex-direction:column;align-self:center;height:auto;min-height:0;width:100%}
+.route-panel .sim-body{flex:none;overflow:visible;padding:16px 22px}
+.route-flow{display:flex;flex-direction:column;justify-content:flex-start;gap:0;padding:2px 4px}
+.rnode{display:flex;align-items:center;gap:14px}
+.rnode .ic{flex:none;width:50px;height:50px;border-radius:14px;border:1.5px solid var(--line2);background:var(--paper);display:grid;place-items:center;color:var(--primary)}
+.rnode .ic svg{width:25px;height:25px}
+.rnode .tx{flex:1;min-width:0}
+.rnode .tx b{display:block;font-size:16px}
+.rnode .tx span{font-size:12.5px;color:var(--muted);line-height:1.7}
+.rnode .proto{margin-inline-start:auto;font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:11px;font-weight:700;color:var(--teal);background:var(--teal-soft);border-radius:99px;padding:3px 11px;white-space:nowrap}
+.rnode .proto.amber{color:var(--amber);background:var(--amber-soft)}
+.rlink{width:50px;display:flex;justify-content:center;padding:3px 0}
+.rlink i{display:block;width:2px;height:20px;background:repeating-linear-gradient(180deg,var(--primary) 0 4px,transparent 4px 8px);opacity:.45}
+.cover-strip{margin-top:22px;display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 8px 24px -14px rgba(15,23,42,.12)}
+.cover-strip button{padding:13px 8px;text-align:center;font-size:12.5px;font-weight:700;color:var(--ink2);border-left:1px solid var(--line);transition:background .15s,color .15s;line-height:1.7;min-height:58px}
+.cover-strip button:last-child{border-left:none}
+.cover-strip button:hover{background:var(--primary-soft);color:var(--primary)}
+.cover-strip .n{display:block;font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:10.5px;color:var(--teal);font-weight:700}
+
+@media (min-width:901px) and (max-height:760px){
+  .cover-text h2{font-size:40px;margin:10px 0}
+  .cover-text .lead{font-size:15px;line-height:1.9}
+  .cover-meta{margin:16px 0}
+  .meta-chip{padding:7px 12px}
+  .cover-actions .btn{padding:11px 24px;font-size:15px}
+}
+@media (min-width:901px) and (min-height:800px){
+  .chapter[data-ch="0"]{padding:28px 32px}
+  .route-panel .sim-body{padding:20px 24px}
+  .rnode .ic{width:58px;height:58px;border-radius:16px}
+  .rnode .ic svg{width:28px;height:28px}
+  .rnode .tx b{font-size:17px}
+  .rnode .tx span{font-size:13px}
+  .rlink{width:58px}
+  .rlink i{height:26px}
+  .cover-strip{margin-top:24px}
+}
+@media (min-width:901px) and (min-height:980px){
+  .chapter[data-ch="0"]{padding:34px 38px}
+  .route-panel .sim-head{padding:15px 20px}
+  .route-panel .sim-body{padding:24px 28px}
+  .rnode .ic{width:66px;height:66px;border-radius:18px}
+  .rnode .ic svg{width:32px;height:32px}
+  .rnode .tx b{font-size:18.5px}
+  .rnode .tx span{font-size:14px}
+  .rnode .proto{font-size:12px;padding:4px 13px}
+  .rlink{width:66px;padding:4px 0}
+  .rlink i{height:34px}
+  .cover-strip{margin-top:28px}
+  .cover-strip button{padding:16px 8px}
+}
+
+@media (min-width:901px){
+  .ch-grid{align-items:center}
+  .ch-text{max-height:100%}
+  .takeaway{margin-top:18px}
+  .ch-grid .sim{align-self:center;height:auto;max-height:100%;width:100%}
+  .ch-grid .sim-head,.ch-grid .sim-foot{flex:none}
+  .ch-grid .sim-body{flex:0 1 auto;min-height:0}
+  .chapter[data-ch="1"] .sim-body{height:clamp(400px,58vh,580px)}
+  .chapter[data-ch="2"] .sim-body{height:clamp(430px,60vh,600px)}
+  .chapter[data-ch="3"] .sim-body{height:clamp(400px,56vh,570px)}
+  .chapter[data-ch="4"] .sim-body{height:clamp(380px,54vh,550px)}
+  .chapter[data-ch="5"] .sim-body{height:clamp(420px,58vh,590px)}
+  .chapter[data-ch="6"] .sim-body{height:clamp(420px,58vh,590px)}
+  .keypad{grid-template-rows:repeat(4,1fr);align-content:stretch}
+  .key{display:flex;flex-direction:column;align-items:center;justify-content:center}
+}
+
+@media (min-width:901px){
+  .chapter{--grid-gap:clamp(64px,5.2vw,96px)}
+  .chapter[data-ch="0"]{--route-w:clamp(500px,36vw,640px);--cover-text-w:600px}
+  .chapter[data-ch="1"]{--sim-w:clamp(620px,52vw,860px);--text-w:430px}
+  .chapter[data-ch="2"]{--sim-w:clamp(640px,50vw,820px);--text-w:440px}
+  .chapter[data-ch="3"]{--sim-w:clamp(650px,51vw,820px);--text-w:425px;--grid-gap:clamp(58px,4.8vw,88px)}
+  .chapter[data-ch="4"]{--sim-w:clamp(620px,49vw,800px);--text-w:440px}
+  .chapter[data-ch="5"]{--sim-w:clamp(640px,52vw,860px);--text-w:430px}
+  .chapter[data-ch="6"]{--sim-w:clamp(600px,48vw,780px);--text-w:450px}
+  .seq-wrap{grid-template-columns:1fr 244px}
+  .j-detail{grid-template-columns:1fr 272px}
+  .chapter[data-ch="3"] .dtmf-wrap{--keypad-w:clamp(315px,calc(180px + 10.5vw),360px);--dtmf-gap:clamp(42px,3.4vw,56px);grid-template-columns:var(--keypad-w) 1fr;gap:var(--dtmf-gap);position:relative}
+  .chapter[data-ch="3"] .dtmf-wrap::after{content:"";position:absolute;top:6px;bottom:6px;right:calc(var(--keypad-w) + var(--dtmf-gap)/2);width:1px;background:repeating-linear-gradient(180deg,var(--line2) 0 5px,transparent 5px 10px)}
+  .chapter[data-ch="3"] .keypad{background:var(--paper2);border:1.5px solid var(--line2);border-radius:18px;padding:14px}
+  .j-dots button{width:27px}
+  .sim-foot .btn{padding:9px 15px}
+  .ch-grid .sim{width:min(var(--sim-w),100%);justify-self:center}
+  .sim.route-panel{width:min(var(--route-w),100%);justify-self:center}
+}
+@media (min-width:1181px){
+  .ch-grid{
+    width:min(100%,calc(var(--text-w) + var(--sim-w) + var(--grid-gap)));
+    margin-inline:auto;
+    grid-template-columns:minmax(305px,1fr) min(var(--sim-w),calc(100% - 305px - var(--grid-gap)));
+    gap:var(--grid-gap);
+  }
+  .ch-grid .sim{width:100%}
+  .ch-text{width:100%;max-width:var(--text-w);justify-self:end}
+  .cover-grid{
+    width:min(100%,calc(var(--cover-text-w) + var(--route-w) + var(--grid-gap)));
+    margin-inline:auto;
+    grid-template-columns:minmax(355px,1fr) min(var(--route-w),calc(100% - 355px - var(--grid-gap)));
+    gap:var(--grid-gap);
+  }
+  .sim.route-panel{width:100%}
+  .cover-text{width:100%;max-width:var(--cover-text-w);justify-self:end}
+  .cover-strip{width:min(100%,calc(var(--cover-text-w) + var(--route-w) + var(--grid-gap)));margin:22px auto 0}
+}
+@media (min-width:901px) and (max-height:760px){
+  .chapter{padding:18px 26px}
+  .chapter[data-ch="0"]{padding:18px 26px}
+  .ch-text h2{font-size:28px;margin:6px 0 8px}
+  .lead{font-size:13.5px;line-height:1.8}
+  .points{margin-top:8px}
+  .points li{padding:6px 2px;font-size:13px;line-height:1.75}
+  .points .dot{margin-top:8px}
+  .takeaway{margin-top:10px;padding-top:0}
+  .takeaway .box{padding:10px 14px;font-size:13.5px;line-height:1.8}
+  .sim-body{padding:16px 20px}
+  .chapter[data-ch="6"] .sim-body{height:clamp(430px,58vh,590px)}
+  .fail-tab{min-height:62px;padding:9px 12px}
+  .stream{height:58px}
+  .fail-card{padding:13px 16px}
+  .fail-card p{font-size:13.5px;line-height:1.85}
+}
+@media (min-width:1181px){
+  .chapter[data-ch="3"]{padding-inline:24px}
+  .chapter[data-ch="3"] .ch-grid{grid-template-columns:minmax(292px,1fr) min(var(--sim-w),calc(100% - 292px - var(--grid-gap)))}
+}
+@media (min-width:1181px) and (max-width:1279px){
+  .chapter[data-ch="3"]{padding-inline:20px;--grid-gap:52px}
+  .chapter[data-ch="3"] .ch-grid{grid-template-columns:minmax(275px,1fr) min(var(--sim-w),calc(100% - 275px - var(--grid-gap)))}
+  .chapter[data-ch="3"] .dtmf-wrap{--keypad-w:296px}
+}
+@media (min-width:901px) and (min-height:980px){
+  .chapter{padding:30px 36px}
+  .sim-head{padding:14px 20px}
+  .ch-grid .sim-body{padding:24px 26px}
+  .j-node .ic{width:70px;height:70px;border-radius:20px}
+  .j-node .ic svg{width:32px;height:32px}
+  .j-line{top:35px}
+  .j-card h3{font-size:24px}
+  .j-card p{font-size:16.5px}
+  .msg{height:52px}
+  .key{font-size:30px}
+  .api-node{padding:20px 10px}
+  .api-node .ic{width:54px;height:54px}
+  .stream{height:92px}
+  .concept{padding:14px 22px}
+  .concept.center{padding:20px 30px}
+  .points li{font-size:15.5px}
+}
+
+/* ---------- journey ---------- */
+.j-track{position:relative;margin:14px 6px 4px}
+.j-line{position:absolute;top:31px;right:8%;left:8%;height:3px;background:var(--line);border-radius:99px}
+.j-fill{position:absolute;top:0;right:0;height:100%;background:linear-gradient(90deg,var(--primary),var(--teal));border-radius:99px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.j-nodes{position:relative;display:grid;grid-template-columns:repeat(6,1fr)}
+.j-node{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;padding:0 4px}
+.j-node .ic{width:62px;height:62px;border-radius:18px;border:2px solid var(--line2);background:var(--paper);display:grid;place-items:center;color:var(--muted);transition:all .35s;position:relative;z-index:1}
+.j-node .ic svg{width:28px;height:28px}
+.j-node b{font-size:13.5px;line-height:1.6;color:var(--muted);transition:color .3s}
+.j-node .sub{font-size:11px;color:var(--muted);line-height:1.6}
+.j-node.passed .ic{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+.j-node.passed b{color:var(--ink2)}
+.j-node.now .ic{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);transform:scale(1.12);box-shadow:0 12px 24px -12px rgba(29,78,216,.55)}
+.j-node.now b{color:var(--ink)}
+.j-detail{flex:1;display:grid;grid-template-columns:1fr 300px;gap:18px;margin-top:20px;min-height:0}
+.j-card{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:20px 22px;display:flex;flex-direction:column;justify-content:center}
+.j-card .step-no{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:right;font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--primary)}
+.j-card h3{font-size:22px;font-weight:850;margin:6px 0 8px;line-height:1.6}
+.j-card p{font-size:15.5px;line-height:2.05;color:var(--ink2)}
+.log{background:var(--dark-card);border:1px solid var(--line2);border-radius:14px;padding:16px 18px;color:#cbd5e1;font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;font-size:12px;line-height:2;overflow-y:auto;scrollbar-width:thin}
+.log .lh{color:#64748b;font-size:10.5px;letter-spacing:.14em;border-bottom:1px solid rgba(148,163,184,.18);padding-bottom:7px;margin-bottom:8px}
+.log .ok{color:#5eead4}.log .warn{color:#fbbf24}.log .dim{color:#94a3b8}
+.j-dots{display:flex;gap:7px;align-items:center}
+.j-dots button{width:34px;height:34px;display:grid;place-items:center}
+.j-dots i{display:block;width:9px;height:9px;border-radius:99px;background:var(--line2);transition:all .25s}
+.j-dots button.on i{background:var(--primary);width:26px}
+.j-dots button.passed i{background:var(--teal)}
+
+/* ---------- SIP/RTP ---------- */
+.seq-wrap{flex:1;display:grid;grid-template-columns:1fr 264px;gap:20px;min-height:0}
+.seq{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:16px 26px 10px;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:thin}
+.seq-heads{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:6px}
+.seq-heads .actor b{display:block;font-size:15px}
+.seq-heads .actor span{font-size:11.5px;color:var(--muted)}
+.seq-body{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:6px 0}
+.life{position:absolute;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,var(--line2) 0 5px,transparent 5px 10px)}
+.life.r{right:25%}.life.l{left:25%}
+.msg{position:relative;height:44px;display:flex;align-items:center;justify-content:center;transition:opacity .3s}
+.msg .arrow{position:absolute;right:25%;left:25%;top:50%;height:2px;background:var(--teal)}
+.msg .arrow::after{content:"";position:absolute;top:-4.5px;border:5px solid transparent}
+.msg.to-left .arrow::after{left:-1px;border-right-color:var(--teal);border-left:none}
+.msg.to-right .arrow::after{right:-1px;border-left-color:var(--teal);border-right:none}
+.msg.rtp .arrow{background:var(--amber);height:5px;border-radius:99px;top:calc(50% - 2px)}
+.msg.rtp .arrow::before{content:"";position:absolute;top:-3.5px;right:-1px;border:6px solid transparent;border-left-color:var(--amber);border-right:none}
+.msg.rtp .arrow::after{left:-1px;top:-3.5px;border:6px solid transparent;border-right-color:var(--amber);border-left:none}
+.msg .lbl{position:relative;z-index:1;background:var(--panel);border:1.5px solid var(--line2);border-radius:99px;padding:5px 16px;font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:12.5px;font-weight:700;transition:all .2s;min-height:34px}
+.msg .lbl small{font-family:Vazirmatn,sans-serif;font-weight:600;color:var(--muted);font-size:11px}
+.msg button.lbl:hover{border-color:var(--primary)}
+.msg.sel .lbl{border-color:var(--amber);background:var(--amber-soft);color:var(--ink)}
+.msg.dim{opacity:.16;pointer-events:none}
+.seq-note{font-size:12.5px;color:var(--muted);line-height:1.9;border-top:1px dashed var(--line2);padding-top:9px;margin-top:4px}
+.lane-info{display:flex;flex-direction:column;gap:14px;min-height:0}
+.lane-card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--paper);transition:all .25s}
+.lane-card h4{font-size:16px;display:flex;align-items:center;gap:9px}
+.lane-card h4 .mono{font-size:15px}
+.lane-card p{font-size:13.5px;line-height:1.95;color:var(--ink2);margin-top:6px}
+.lane-card .sw{width:26px;height:4px;border-radius:99px;flex:none}
+.lane-card.hl-sip{border-color:var(--teal);background:var(--teal-soft)}
+.lane-card.hl-rtp{border-color:var(--amber);background:var(--amber-soft)}
+.msg-detail{flex:1;border:1px solid var(--line2);border-radius:14px;background:var(--dark-card);color:#f8fafc;padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+.msg-detail .mono{font-size:13px;color:#5eead4;font-weight:700;text-align:right}
+.msg-detail p{font-size:14px;line-height:2;margin-top:6px;color:#cbd5e1}
+
+/* ---------- DTMF ---------- */
+.dtmf-wrap{flex:1;display:grid;grid-template-columns:340px 1fr;gap:24px;min-height:0}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;align-content:center;direction:ltr}
+.key{border:1.5px solid var(--line2);background:var(--panel);border-radius:15px;padding:14px 0 11px;font-size:26px;font-weight:800;font-family:"IBM Plex Mono",monospace;direction:ltr;transition:all .12s;box-shadow:0 3px 0 var(--line2);min-height:72px}
+.key small{display:block;font-family:Vazirmatn,sans-serif;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:2px}
+.key:hover{border-color:var(--primary)}
+.key:active,.key.hit{background:linear-gradient(135deg,#1d4ed8,#0d9488);color:#fff;border-color:transparent;transform:translateY(2px);box-shadow:0 1px 0 var(--teal)}
+.key:active small,.key.hit small{color:#ccfbf1}
+.dtmf-side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.code-display{border:1.5px solid var(--line2);border-radius:14px;background:var(--paper);padding:16px 20px}
+.code-display .lbl{font-size:12px;color:var(--muted);font-weight:700}
+.code-display .code{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:right;font-size:40px;font-weight:700;letter-spacing:.22em;min-height:56px;color:var(--ink)}
+.code-display .code .ph{color:var(--line2)}
+.code-display .code .caret{display:inline-block;width:3px;height:34px;background:var(--primary);vertical-align:-4px;animation:blink 1.1s steps(1) infinite;margin-left:4px}
+@keyframes blink{50%{opacity:0}}
+.freq-panel{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:15px 20px}
+.freq-panel .lbl{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
+.freq-row{display:flex;align-items:center;gap:14px}
+.freq-val{font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:15px;font-weight:700;color:var(--teal);white-space:nowrap}
+.wave{flex:1;display:flex;align-items:center;gap:3px;height:44px;direction:ltr}
+.wave i{flex:1;background:linear-gradient(180deg,var(--primary),var(--teal));border-radius:2px;min-height:4px;opacity:.88;transition:height .18s}
+.readback{flex:1;border:1px solid var(--line2);border-radius:14px;background:var(--dark-card);color:#f8fafc;padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
+.readback .lbl{font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:right;font-size:10.5px;letter-spacing:.14em;color:#5eead4}
+.readback .txt{font-size:17px;line-height:2.1;font-weight:700;margin-top:5px}
+.readback .txt .amber{color:#fbbf24}
+
+/* ---------- API ---------- */
+.api-flow{display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:center;margin:6px 0 18px}
+.api-node{border:1.5px solid var(--line2);border-radius:15px;background:var(--paper);padding:16px 10px;text-align:center;transition:all .3s}
+.api-node .ic{width:46px;height:46px;margin:0 auto 7px;border-radius:12px;background:var(--primary-soft);display:grid;place-items:center;color:var(--primary)}
+.api-node .ic svg{width:24px;height:24px}
+.api-node b{display:block;font-size:14.5px}
+.api-node span{font-size:11.5px;color:var(--muted)}
+.api-node.busy{border-color:var(--amber);background:var(--amber-soft)}
+.api-node.ok{border-color:var(--teal);background:var(--teal-soft)}
+.api-node.err{border-color:var(--red);background:var(--red-soft)}
+.api-link{position:relative;height:3px;background:var(--line2);border-radius:99px;overflow:visible}
+.api-link .pkt{position:absolute;top:-4.5px;right:0;width:12px;height:12px;border-radius:50%;background:var(--amber);opacity:0}
+.api-link.go .pkt{animation:pktGo .8s ease forwards}
+.api-link.back .pkt{animation:pktBack .8s ease forwards;background:var(--teal)}
+@keyframes pktGo{0%{opacity:1;right:0}100%{opacity:1;right:calc(100% - 12px)}}
+@keyframes pktBack{0%{opacity:1;right:calc(100% - 12px)}100%{opacity:1;right:0}}
+.api-grid{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:18px;min-height:0}
+.term{background:var(--dark-card);border:1px solid var(--line2);border-radius:14px;padding:17px 20px;color:#cbd5e1;font-family:"IBM Plex Mono",monospace;direction:ltr;text-align:left;font-size:13px;line-height:2.05;overflow-y:auto;scrollbar-width:thin}
+.term .th{color:#64748b;font-size:10.5px;letter-spacing:.14em;border-bottom:1px solid rgba(148,163,184,.18);padding-bottom:7px;margin-bottom:9px;display:flex;justify-content:space-between}
+.term .req{color:#f8fafc}.term .ok{color:#5eead4}.term .err{color:#f87171}.term .dim{color:#94a3b8}.term .big{font-size:30px;font-weight:700;color:#fbbf24;line-height:1.5}
+.voice-card{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:18px 20px;display:flex;flex-direction:column;justify-content:center}
+.voice-card .lbl{font-size:12px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px}
+.voice-card .lbl svg{width:17px;height:17px;color:var(--teal)}
+.voice-card .say{font-size:19px;font-weight:800;line-height:2;margin-top:8px}
+.voice-card .say .amber{color:var(--amber)}
+.voice-card .sub{font-size:13px;color:var(--muted);line-height:1.9;margin-top:6px}
+.outcome-btns{display:flex;gap:10px;flex-wrap:wrap}
+.outcome-btns .btn.on-found{background:#0d9488;border-color:#0d9488;color:#fff}
+.outcome-btns .btn.on-notfound{background:#d97706;border-color:#d97706;color:#fff}
+.outcome-btns .btn.on-timeout{background:#dc2626;border-color:#dc2626;color:#fff}
+
+/* ---------- failures ---------- */
+.fail-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:18px}
+.fail-tab{border:1.5px solid var(--line2);background:var(--paper);border-radius:13px;padding:13px 14px;text-align:right;transition:all .18s;min-height:74px}
+.fail-tab b{display:block;font-size:14.5px;line-height:1.6}
+.fail-tab span{font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.fail-tab:hover{border-color:var(--primary)}
+.fail-tab.on{border-color:var(--red);background:var(--red-soft)}
+.fail-tab.on span{color:var(--red)}
+.stream-box{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:18px 22px}
+.stream-box .lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:12px}
+.stream-box .lbl .mono{color:var(--ink2)}
+.stream{position:relative;height:74px;direction:ltr;border-top:1px dashed var(--line2);border-bottom:1px dashed var(--line2)}
+.stream .axis{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+.pkt-dot{position:absolute;top:50%;width:15px;height:15px;border-radius:4px;background:var(--teal);transform:translate(-50%,-50%);transition:all .5s}
+.pkt-dot.late{background:var(--amber)}
+.pkt-dot.lost{background:transparent;border:2px dashed var(--red);opacity:.75}
+.pkt-dot.blocked{background:var(--red)}
+.gate{position:absolute;top:6px;bottom:6px;width:3px;background:var(--red);border-radius:99px;transform:translateX(-50%)}
+.gate::after{content:"✕";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--red);color:#fff;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700}
+.fail-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;min-height:0}
+.fail-card{border:1px solid var(--line);border-radius:14px;padding:17px 20px;background:var(--paper);display:flex;flex-direction:column;justify-content:center}
+.fail-card .lbl{font-size:12px;font-weight:800;letter-spacing:.02em}
+.fail-card.impact .lbl{color:var(--red)}
+.fail-card.response{background:var(--dark-card);color:#f8fafc;border-color:var(--line2)}
+.fail-card.response .lbl{color:#5eead4}
+.fail-card p{font-size:15px;line-height:2.05;margin-top:6px}
+.fail-card.impact p{color:var(--ink2)}
+
+/* ---------- conclusion ---------- */
+.map-wrap{flex:1;position:relative;border:1px solid var(--line);border-radius:14px;background:var(--paper);min-height:0;overflow:hidden}
+.map-wrap svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.map-wrap svg.lines line{stroke:var(--line2);stroke-width:1.6;stroke-dasharray:5 5;transition:stroke .25s;vector-effect:non-scaling-stroke}
+.map-wrap svg.lines line.hl{stroke:var(--amber);stroke-width:2.6;stroke-dasharray:none}
+.concept{position:absolute;transform:translate(50%,-50%);border:1.5px solid var(--line2);background:var(--panel);border-radius:14px;padding:11px 18px;text-align:center;transition:all .2s;box-shadow:var(--shadow);min-height:56px;z-index:2}
+.concept b{display:block;font-size:15px;line-height:1.5}
+.concept .mono{font-size:11px;color:var(--teal);font-weight:700}
+.concept:hover{border-color:var(--primary);transform:translate(50%,-50%) scale(1.05)}
+.concept.on{border-color:var(--amber);background:var(--amber-soft)}
+.concept.center{background:var(--dark-grad);color:#f8fafc;border-color:rgba(56,189,248,.35);padding:16px 26px;border-radius:17px}
+.concept.center b{font-size:18px}
+.concept.center .mono{color:#5eead4}
+.concept-detail{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 20px;display:flex;gap:18px;align-items:center;min-height:86px}
+.concept-detail .big-mono{font-family:"IBM Plex Mono",monospace;direction:ltr;font-size:24px;font-weight:700;color:var(--primary);white-space:nowrap}
+.concept-detail p{font-size:15px;line-height:2;color:var(--ink2)}
+.concept-detail p b{color:var(--ink)}
+
+/* ---------- responsive degradation ---------- */
+@media (max-width:1180px){
+  .app{grid-template-columns:208px 1fr}
+  .chapter{padding:18px 20px}
+  .ch-grid{grid-template-columns:minmax(250px,34%) 1fr;gap:44px}
+  .cover-grid{gap:52px}
+  .j-detail{grid-template-columns:1fr 240px}
+  .chapter[data-ch="3"] .dtmf-wrap{grid-template-columns:290px 1fr;gap:16px}
+  .chapter[data-ch="3"] .dtmf-wrap::after{display:none}
+  .seq-wrap{grid-template-columns:1fr 224px;gap:14px}
+}
+@media (max-width:900px){
+  html,body{overflow-x:hidden;max-width:100vw}
+  body{overflow-y:auto}
+  .app{grid-template-columns:minmax(0,1fr);height:auto;min-height:100dvh;max-width:100vw}
+  main,.stage,.chapter,.ch-grid,.cover-grid,.sim,.sim-body{min-width:0;max-width:100%}
+  .ch-grid,.cover-grid{grid-template-columns:minmax(0,1fr)!important}
+  .sim-head{flex-wrap:wrap}
+  .sim-head .hint{display:none}
+  .rnode .proto{display:none}
+  .cover-text h2{font-size:34px}
+  .j-nodes{grid-template-columns:repeat(3,1fr);gap:16px 4px}
+  .j-line{display:none}
+  .api-flow{grid-template-columns:1fr 26px 1fr 26px 1fr}
+  .api-node b{font-size:12.5px}
+  .fail-tabs{grid-template-columns:1fr 1fr!important}
+  .fail-tab:last-child{grid-column:1 / -1}
+  .concept{padding:8px 11px;min-height:48px}
+  .concept b{font-size:12px}
+  .concept.center{padding:11px 16px}
+  .concept.center b{font-size:14px}
+  .concept-detail{flex-direction:column;align-items:flex-start;gap:6px}
+  .code-display .code{font-size:30px}
+  .nav-btn{padding:10px 14px}
+  .nav-btn.next{padding-inline:18px}
+  .tool-btn{padding:8px 10px;font-size:12px}
+  .rail{max-width:100vw}
+  .rail nav{max-width:calc(100vw - 32px)}
+  .msg .lbl{font-size:11px;padding:5px 10px}
+  .term{font-size:11.5px}
+  .rail{flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 16px}
+  .rail-brand{border:none;padding:0;flex:1}
+  .rail nav{flex-direction:row;flex-wrap:wrap;overflow:visible;flex-basis:100%;order:3;padding-bottom:4px}
+  .ch-btn{width:auto;white-space:nowrap;flex:1 1 auto;justify-content:center;padding:8px}
+  .rail-foot{display:none}
+  main{grid-template-rows:54px auto 62px}
+  .stage{min-height:70dvh}
+  .chapter{position:relative;inset:auto;display:none;padding:18px 16px 26px}
+  .chapter.active{display:flex}
+  .ch-grid,.cover-grid{grid-template-columns:1fr;gap:18px}
+  .sim{min-height:520px}
+  .j-detail,.api-grid,.fail-grid{grid-template-columns:1fr}
+  .seq-wrap,.dtmf-wrap{grid-template-columns:1fr}
+  .cover-strip{grid-template-columns:repeat(4,1fr)}
+  .cover-strip button{border-bottom:1px solid var(--line)}
+  .bottombar{position:sticky;bottom:0;padding-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+  .topbar{padding:0 14px}
+  .topbar .crumb{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== chapter rail ===== -->
+  <aside class="rail" aria-label="فهرست فصل‌ها">
+    <div class="rail-brand">
+      <div class="course">شبکه‌های کامپیوتری · دکتر خانپور</div>
+      <h1>از شماره‌گیری تا پاسخ</h1>
+      <div class="sub">تلفن گویای استعلام عیار طلا با Asterisk و VoIP</div>
+    </div>
+    <nav id="railNav"></nav>
+    <div class="rail-foot">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="rail-meta"><span id="railMeta">فصل ۱ از ۷</span><span>ارائه تعاملی</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="crumb">ارائه تعاملی VoIP &nbsp;/&nbsp; <b id="crumbTitle">آغاز</b></div>
+      <div class="spacer"></div>
+      <button class="tool-btn" id="themeBtn" title="تغییر تم روشن/تیره (T)">تم تیره</button>
+      <button class="tool-btn" id="fsBtn" title="تمام‌صفحه (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        تمام‌صفحه
+      </button>
+    </header>
+
+    <section class="stage" id="stage">
+
+      <!-- ===== 1 · COVER ===== -->
+      <article class="chapter" data-ch="0">
+        <div class="cover-grid">
+          <div class="cover-text">
+            <div class="kicker">VOIP · ASTERISK · IVR · API</div>
+            <h2>یک تماس ساده،<br>چند سیستم <span class="hl">پشت صحنه</span></h2>
+            <p class="lead">مشتری با تلفن معمولی تماس می‌گیرد، کد طلا را با صفحه‌کلید وارد می‌کند و چند لحظه بعد عیار را با صدا می‌شنود. در این ارائه مسیر همین تماس کوتاه را قدم‌به‌قدم دنبال می‌کنیم: صدا، رقم‌ها و اطلاعات سایت چطور به هم وصل می‌شوند؟</p>
+            <div class="cover-meta">
+              <span class="meta-chip">اعضای گروه: <b>سبحان واحدی امیری · آرمین محمدیان</b></span>
+              <span class="meta-chip">استاد: <b>دکتر خانپور</b></span>
+              <span class="meta-chip">سامانه واقعی: <b>تلفن گویای استعلام عیار طلا</b></span>
+            </div>
+            <div class="cover-actions">
+              <button class="btn primary" data-goto="1">شروع سفر تماس
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="sim route-panel">
+            <div class="sim-head"><span class="ttl">نقشه سامانه در یک نگاه</span><span class="tag">SYSTEM MAP</span><span class="spacer"></span><span class="hint">از تلفن مشتری تا پایگاه داده</span></div>
+            <div class="sim-body">
+              <div class="route-flow">
+                <div class="rnode">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div>
+                  <div class="tx"><b>مشتری</b><span>تماس تلفنی معمولی و ورود کد با صفحه‌کلید</span></div>
+                  <span class="proto">TELEPHONE CALL</span>
+                </div>
+                <div class="rlink"><i></i></div>
+                <div class="rnode">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div>
+                  <div class="tx"><b>ارائه‌دهنده خط اینترنتی</b><span>تماس را روی شبکه IP به سرور می‌رساند</span></div>
+                  <span class="proto">SIP + RTP</span>
+                </div>
+                <div class="rlink"><i></i></div>
+                <div class="rnode">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+                  <div class="tx"><b>Asterisk — مرکز تلفن نرم‌افزاری</b><span>پاسخ می‌دهد، کد را می‌گیرد، پاسخ را اعلام می‌کند</span></div>
+                  <span class="proto amber">IVR</span>
+                </div>
+                <div class="rlink"><i></i></div>
+                <div class="rnode">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
+                  <div class="tx"><b>سایت و API</b><span>درِ ورودی استاندارد برای استعلام کد</span></div>
+                  <span class="proto">HTTPS</span>
+                </div>
+                <div class="rlink"><i></i></div>
+                <div class="rnode">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+                  <div class="tx"><b>پایگاه داده</b><span>دفتر ثبت کدها و عیار هر قطعه طلا</span></div>
+                  <span class="proto amber">750</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cover-strip" id="coverStrip"></div>
+      </article>
+
+      <!-- ===== 2 · JOURNEY ===== -->
+      <article class="chapter" data-ch="1">
+        <div class="ch-grid">
+          <div class="ch-text">
+            <div class="kicker">CHAPTER 02 · CALL JOURNEY</div>
+            <h2>نقشه سفر تماس</h2>
+            <p class="lead">Asterisk مثل اپراتور تلفن گویاست: سؤال را می‌پرسد، جواب را از سایت می‌گیرد و اعلام می‌کند. سایت و پایگاه داده هم نقش دفتر ثبت اطلاعات را دارند.</p>
+            <ul class="points">
+              <li><span class="dot"></span><span>مشتری فقط <b>یک تماس و چند رقم</b> می‌بیند؛ بقیه پشت صحنه است.</span></li>
+              <li><span class="dot"></span><span><b>Asterisk</b> مرکز تلفن نرم‌افزاری است، نه یک دستگاه سنتی.</span></li>
+              <li><span class="dot"></span><span>اطلاعات طلا نزد <b>سایت</b> است؛ Asterisk هر بار تازه استعلام می‌کند.</span></li>
+            </ul>
+            <div class="takeaway"><div class="box"><span class="lbl">KEY IDEA</span>یک تماس، سه دنیای متفاوت را وصل می‌کند: تلفن، شبکه IP و وب.</div></div>
+          </div>
+          <div class="sim">
+            <div class="sim-head"><span class="ttl">شبیه‌ساز قدم‌به‌قدم سفر تماس</span><span class="tag">SIMULATOR</span><span class="spacer"></span><span class="hint" id="jStatus">آماده شروع</span></div>
+            <div class="sim-body">
+              <div class="j-track">
+                <div class="j-line"><div class="j-fill" id="jFill" style="width:0%"></div></div>
+                <div class="j-nodes" id="jNodes"></div>
+              </div>
+              <div class="j-detail">
+                <div class="j-card">
+                  <div class="step-no" id="jStepNo">STEP 1 / 6</div>
+                  <h3 id="jTitle"></h3>
+                  <p id="jText"></p>
+                </div>
+                <div class="log" id="jLog" aria-label="گزارش رویدادهای تماس"><div class="lh">CALL LOG</div></div>
+              </div>
+            </div>
+            <div class="sim-foot">
+              <button class="btn primary" id="jPlay">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>پخش خودکار</span>
+              </button>
+              <button class="btn" id="jPrev">گام قبل</button>
+              <button class="btn" id="jNext">گام بعد</button>
+              <button class="btn" id="jReset">از اول</button>
+              <span style="flex:1"></span>
+              <div class="j-dots" id="jDots"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== 3 · SIP / RTP ===== -->
+      <article class="chapter" data-ch="2">
+        <div class="ch-grid">
+          <div class="ch-text">
+            <div class="kicker">CHAPTER 03 · VOIP</div>
+            <h2>VoIP یعنی صدا روی شبکه داده</h2>
+            <p class="lead">در تلفن سنتی یک مسیر اختصاصی برقرار می‌شود؛ در VoIP صدا به داده دیجیتال تبدیل و مثل بقیه داده‌ها روی شبکه IP حرکت می‌کند. اما دو کار جدا از هم انجام می‌شود:</p>
+            <ul class="points">
+              <li><span class="dot"></span><span><b>SIP</b> تماس را برقرار، مدیریت و قطع می‌کند — هماهنگ‌کننده جلسه.</span></li>
+              <li><span class="dot"></span><span><b>RTP</b> خودِ صدای مکالمه را منتقل می‌کند — مسیر صدا در طول جلسه.</span></li>
+              <li><span class="dot"></span><span>سمت مشتری یک <b>تماس تلفنی معمولی</b> است؛ SIP و RTP فقط بین ارائه‌دهنده و Asterisk هستند.</span></li>
+            </ul>
+            <div class="takeaway"><div class="box"><span class="lbl">KEY IDEA</span>شروع تماس و انتقال صدا دو وظیفه متفاوت‌اند و نباید آن‌ها را یکی دانست.</div></div>
+          </div>
+          <div class="sim">
+            <div class="sim-head"><span class="ttl">توالی پیام‌ها بین ارائه‌دهنده و Asterisk</span><span class="tag">SEQUENCE</span><span class="spacer"></span>
+              <div class="seg" id="laneSeg" role="group" aria-label="انتخاب لایه">
+                <button data-lane="both" class="on">هر دو</button>
+                <button data-lane="sip">فقط SIP</button>
+                <button data-lane="rtp">فقط RTP</button>
+              </div>
+            </div>
+            <div class="sim-body">
+              <div class="seq-wrap">
+                <div class="seq">
+                  <div class="seq-heads">
+                    <div class="actor"><b>ارائه‌دهنده خط</b><span>Provider</span></div>
+                    <div class="actor"><b>Asterisk</b><span>سرور تلفن گویا</span></div>
+                  </div>
+                  <div class="seq-body" id="seqBody">
+                    <div class="life r"></div><div class="life l"></div>
+                  </div>
+                  <p class="seq-note">روی هر پیام کلیک کنید تا نقش آن را ببینید. مشتری در این نمودار نیست، چون سمت او تماس تلفنی معمولی است و این پیام‌ها فقط در بخش اینترنتی مسیر ردوبدل می‌شوند.</p>
+                </div>
+                <div class="lane-info">
+                  <div class="lane-card" id="cardSip">
+                    <h4><span class="sw" style="background:var(--teal)"></span><span class="mono">SIP</span> سیگنالینگ</h4>
+                    <p>برقراری، مدیریت و پایان تماس. مثل هماهنگ‌کننده‌ای که جلسه را تشکیل می‌دهد و مشخص می‌کند چه کسی در آن است.</p>
+                  </div>
+                  <div class="lane-card" id="cardRtp">
+                    <h4><span class="sw" style="background:var(--amber)"></span><span class="mono">RTP</span> رسانه</h4>
+                    <p>جریان واقعی صدا در طول مکالمه؛ پیام خوش‌آمد، بوق کلیدها و اعلام عیار از این مسیر می‌گذرند.</p>
+                  </div>
+                  <div class="msg-detail">
+                    <div class="mono" id="msgName">INVITE</div>
+                    <p id="msgDesc"></p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== 4 · DTMF ===== -->
+      <article class="chapter" data-ch="3">
+        <div class="ch-grid">
+          <div class="ch-text">
+            <div class="kicker">CHAPTER 04 · DTMF / IVR</div>
+            <h2>تلفن گویا کد را چطور می‌فهمد؟</h2>
+            <p class="lead">هر کلید تلفن یک سیگنال مشخص تولید می‌کند: ترکیب دو فرکانس هم‌زمان. به این روش <b>DTMF</b> می‌گویند؛ همان اتفاقی که در تلفن گویای بانک‌ها می‌افتد.</p>
+            <ul class="points">
+              <li><span class="dot"></span><span>طول کد <b>ثابت نیست</b>؛ سامانه تا پایان ورود رقم‌ها صبر می‌کند.</span></li>
+              <li><span class="dot"></span><span>بعد از پایان ورود، کد برای مشتری <b>بازخوانی</b> می‌شود.</span></li>
+              <li><span class="dot"></span><span>درست یا غلط بودن کد را <b>پاسخ سایت</b> مشخص می‌کند، نه خود تلفن گویا.</span></li>
+            </ul>
+            <div class="takeaway"><div class="box"><span class="lbl">TRY IT</span>خودتان یک کد نمونه وارد کنید و «پایان ورود» را بزنید؛ این کد در فصل بعد برای استعلام API استفاده می‌شود.</div></div>
+          </div>
+          <div class="sim">
+            <div class="sim-head"><span class="ttl">صفحه‌کلید تلفن — آزمایش زنده DTMF</span><span class="tag">DTMF KEYPAD</span><span class="spacer"></span><span class="hint">صدای هر کلید هم پخش می‌شود</span></div>
+            <div class="sim-body">
+              <div class="dtmf-wrap">
+                <div class="keypad" id="keypad"></div>
+                <div class="dtmf-side">
+                  <div class="code-display">
+                    <div class="lbl">کد واردشده (نمونه — داده واقعی نیست)</div>
+                    <div class="code" id="codeOut"><span class="ph">————</span></div>
+                  </div>
+                  <div class="freq-panel">
+                    <div class="lbl">دو فرکانس کلید فشرده‌شده</div>
+                    <div class="freq-row">
+                      <span class="freq-val" id="freqVal">— + — Hz</span>
+                      <div class="wave" id="wave"></div>
+                    </div>
+                  </div>
+                  <div class="readback">
+                    <div class="lbl">IVR VOICE</div>
+                    <div class="txt" id="readbackTxt">«به سامانه استعلام عیار طلا خوش آمدید. لطفاً کد طلا را وارد کنید.»</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sim-foot">
+              <button class="btn primary" id="dtmfDone">پایان ورود و بازخوانی کد</button>
+              <button class="btn" id="dtmfSample">کد نمونه 4821</button>
+              <button class="btn" id="dtmfBack">حذف رقم آخر</button>
+              <button class="btn" id="dtmfClear">پاک‌کردن</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== 5 · API ===== -->
+      <article class="chapter" data-ch="4">
+        <div class="ch-grid">
+          <div class="ch-text">
+            <div class="kicker">CHAPTER 05 · API</div>
+            <h2>اتصال تماس تلفنی به سایت</h2>
+            <p class="lead">Asterisk اطلاعات طلا را نگه نمی‌دارد. کد را با یک درخواست <b>HTTPS</b> به API سایت می‌فرستد؛ API مثل پیشخدمت رستوران است: سفارش را می‌برد و پاسخ را برمی‌گرداند.</p>
+            <ul class="points">
+              <li><span class="dot"></span><span>اتصال <b>مستقیم به پایگاه داده</b> وجود ندارد؛ فقط پاسخ همین استعلام برمی‌گردد.</span></li>
+              <li><span class="dot"></span><span>پاسخ سایت یک <b>عدد ساده</b> است که Asterisk آن را به صدا تبدیل می‌کند.</span></li>
+              <li><span class="dot"></span><span>اگر اطلاعات سایت به‌روز شود، پاسخ تلفن گویا هم <b>خودبه‌خود تازه</b> است.</span></li>
+            </ul>
+            <div class="takeaway"><div class="box"><span class="lbl">KEY IDEA</span>سه حالت ممکن است: پیدا شد، پیدا نشد، یا سایت پاسخ نداد. هر سه را امتحان کنید.</div></div>
+          </div>
+          <div class="sim">
+            <div class="sim-head"><span class="ttl">شبیه‌ساز استعلام از API سایت</span><span class="tag">API SIMULATION</span><span class="spacer"></span><span class="hint" id="apiCodeHint">کد نمونه: 4821</span></div>
+            <div class="sim-body">
+              <div class="api-flow">
+                <div class="api-node" id="nodeAst">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div>
+                  <b>Asterisk</b><span>فرستنده درخواست</span>
+                </div>
+                <div class="api-link" id="link1"><span class="pkt"></span></div>
+                <div class="api-node" id="nodeApi">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div>
+                  <b>API سایت</b><span>HTTPS</span>
+                </div>
+                <div class="api-link" id="link2"><span class="pkt"></span></div>
+                <div class="api-node" id="nodeDb">
+                  <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+                  <b>پایگاه داده</b><span>جست‌وجوی کد</span>
+                </div>
+              </div>
+              <div class="api-grid">
+                <div class="term" id="apiTerm">
+                  <div class="th"><span>HTTPS REQUEST / RESPONSE</span><span>DEMO</span></div>
+                  <div id="apiTermBody"><span class="dim">— یکی از سه حالت را انتخاب کنید تا درخواست ارسال شود —</span></div>
+                </div>
+                <div class="voice-card">
+                  <div class="lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>آنچه مشتری می‌شنود</div>
+                  <div class="say" id="apiSay">در انتظار استعلام…</div>
+                  <div class="sub" id="apiSaySub">پاسخ عددی سایت توسط Asterisk به پیام صوتی فارسی تبدیل و پخش می‌شود.</div>
+                </div>
+              </div>
+            </div>
+            <div class="sim-foot">
+              <div class="outcome-btns" id="outcomeBtns">
+                <button class="btn" data-outcome="found">کد پیدا شد</button>
+                <button class="btn" data-outcome="notfound">کد پیدا نشد</button>
+                <button class="btn" data-outcome="timeout">سایت پاسخ نداد</button>
+              </div>
+              <span style="flex:1"></span>
+              <span class="hint" style="font-size:12px;color:var(--muted)">داده‌ها نمونه و نمایشی‌اند</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== 6 · FAILURES ===== -->
+      <article class="chapter" data-ch="5">
+        <div class="ch-grid">
+          <div class="ch-text">
+            <div class="kicker">CHAPTER 06 · FAILURE MODES</div>
+            <h2>چه چیزهایی ممکن است خراب شود؟</h2>
+            <p class="lead">در سامانه واقعی فقط مسیر موفق مهم نیست؛ از قبل باید مشخص باشد وقتی چیزی خراب شد، مشتری چه چیزی می‌شنود.</p>
+            <ul class="points">
+              <li><span class="dot"></span><span>مکالمه <b>زنده</b> است؛ نمی‌شود مثل دانلود فایل منتظر کامل‌شدن داده ماند.</span></li>
+              <li><span class="dot"></span><span>برای هر خطا یک <b>پیام روشن و راه ادامه</b> طراحی شده است.</span></li>
+              <li><span class="dot"></span><span>کیفیت شبکه یک <b>الزام طراحی</b> است: تأخیر و گم‌شدن بسته مستقیم روی صدا اثر می‌گذارد.</span></li>
+            </ul>
+            <div class="takeaway"><div class="box"><span class="lbl">KEY IDEA</span>بخش مهمی از طراحی این پروژه، مدیریت حالت‌های خطا بوده است.</div></div>
+          </div>
+          <div class="sim">
+            <div class="sim-head"><span class="ttl">حالت‌های خطا و پاسخ سامانه</span><span class="tag">FAILURE MODES</span><span class="spacer"></span><span class="hint">هر حالت را انتخاب کنید</span></div>
+            <div class="sim-body">
+              <div class="fail-tabs" id="failTabs"></div>
+              <div class="stream-box">
+                <div class="lbl"><span id="streamLbl">جریان بسته‌های صدا روی شبکه</span><span class="mono" id="streamMono">RTP PACKETS →</span></div>
+                <div class="stream" id="stream"><div class="axis"></div></div>
+              </div>
+              <div class="fail-grid">
+                <div class="fail-card impact">
+                  <div class="lbl">اثر روی مشتری</div>
+                  <p id="failImpact"></p>
+                </div>
+                <div class="fail-card response">
+                  <div class="lbl">پاسخ طراحی‌شده سامانه</div>
+                  <p id="failResponse"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== 7 · CONCLUSION ===== -->
+      <article class="chapter" data-ch="6">
+        <div class="ch-grid">
+          <div class="ch-text">
+            <div class="kicker">CHAPTER 07 · CONCLUSION</div>
+            <h2>جمع‌بندی: شبکه، پل بین صدا و اطلاعات</h2>
+            <p class="lead">این پروژه نشان می‌دهد شبکه فقط برای باز کردن سایت یا ارسال فایل نیست؛ می‌تواند تماس تلفنی، صدا و اطلاعات پایگاه داده را در یک سرویس واقعی به هم وصل کند.</p>
+            <ul class="points">
+              <li><span class="dot"></span><span>روی هر مفهوم در نقشه کلیک کنید تا نقش آن در یک جمله مرور شود.</span></li>
+              <li><span class="dot"></span><span>مسیر کامل تماس را دیدیم: از <b>شماره‌گیری</b> تا <b>اعلام عیار</b>.</span></li>
+            </ul>
+            <div class="takeaway"><div class="box"><span class="lbl">CLOSING LINE</span>«ممنون از توجه‌تان. اگر سؤالی هست، در خدمتم.»</div></div>
+          </div>
+          <div class="sim">
+            <div class="sim-head"><span class="ttl">نقشه مفاهیم ارائه</span><span class="tag">CONCEPT MAP</span><span class="spacer"></span><span class="hint">برای مرور، روی هر مفهوم کلیک کنید</span></div>
+            <div class="sim-body">
+              <div class="map-wrap" id="mapWrap">
+                <svg class="lines" id="mapLines" preserveAspectRatio="none" viewBox="0 0 100 100"></svg>
+              </div>
+              <div class="concept-detail">
+                <span class="big-mono" id="conceptMono">IVR</span>
+                <p id="conceptText"></p>
+              </div>
+            </div>
+            <div class="sim-foot">
+              <button class="btn dark" data-goto="0">بازگشت به آغاز</button>
+              <span style="flex:1"></span>
+              <span style="font-size:12.5px;color:var(--muted)">پایان — از همراهی‌تان ممنونیم</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="bottombar">
+      <button class="nav-btn" id="prevBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+        فصل قبل
+      </button>
+      <button class="nav-btn next" id="nextBtn">
+        فصل بعد
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <span class="counter" id="counter">1 / 7</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+"use strict";
+var $=function(s,c){return (c||document).querySelector(s)};
+var $$=function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s))};
+var faNum=function(n){return String(n).replace(/\d/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d]})};
+
+/* ================= chapters & navigation ================= */
+var CHAPTERS=[
+ {t:"آغاز: یک تماس ساده",short:"آغاز"},
+ {t:"نقشه سفر تماس",short:"سفر تماس"},
+ {t:"VoIP، SIP و RTP",short:"SIP و RTP"},
+ {t:"ورود کد با DTMF",short:"DTMF"},
+ {t:"اتصال به سایت با API",short:"API"},
+ {t:"حالت‌های خطا",short:"خطاها"},
+ {t:"جمع‌بندی و پرسش‌وپاسخ",short:"جمع‌بندی"}
+];
+var cur=0, visited={0:true};
+var railNav=$("#railNav"), coverStrip=$("#coverStrip");
+CHAPTERS.forEach(function(c,i){
+  var b=document.createElement("button");
+  b.className="ch-btn"; b.dataset.i=i;
+  b.innerHTML='<span class="num">'+(i+1)+'</span><span class="t">'+c.t+'</span>';
+  b.addEventListener("click",function(){go(i)});
+  railNav.appendChild(b);
+  var s=document.createElement("button");
+  s.innerHTML='<span class="n">0'+(i+1)+'</span>'+c.short;
+  s.addEventListener("click",function(){go(i)});
+  coverStrip.appendChild(s);
+});
+function go(i){
+  i=Math.max(0,Math.min(CHAPTERS.length-1,i));
+  if(i!==1 && typeof stopJourney==="function"){stopJourney()}
+  if(i!==4 && typeof clearApiTimers==="function" && apiBusy){
+    clearApiTimers();
+    apiBusy=false;
+    $$("#outcomeBtns button").forEach(function(x){x.disabled=false});
+  }
+  cur=i; visited[i]=true;
+  $$(".chapter").forEach(function(el){el.classList.toggle("active",+el.dataset.ch===i)});
+  $$(".ch-btn").forEach(function(el,j){
+    el.classList.toggle("active",j===i);
+    el.classList.toggle("done",j!==i&&!!visited[j]);
+  });
+  $("#progressFill").style.width=((i+1)/7*100)+"%";
+  $("#railMeta").textContent="فصل "+faNum(i+1)+" از ۷";
+  $("#crumbTitle").textContent=CHAPTERS[i].t;
+  $("#counter").textContent=(i+1)+" / 7";
+  $("#prevBtn").disabled=i===0;
+  $("#nextBtn").disabled=i===CHAPTERS.length-1;
+  if(window.innerWidth<=900){window.scrollTo({top:0,behavior:"smooth"})}
+}
+$("#prevBtn").addEventListener("click",function(){go(cur-1)});
+$("#nextBtn").addEventListener("click",function(){go(cur+1)});
+$$("[data-goto]").forEach(function(b){b.addEventListener("click",function(){go(+b.dataset.goto)})});
+
+/* ================= journey simulator ================= */
+var ICONS={
+ phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+ net:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>',
+ server:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
+ key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>',
+ api:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>',
+ db:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+ voice:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+};
+var JOURNEY=[
+ {icon:"phone",node:"مشتری",sub:"تماس تلفنی",title:"مشتری شماره را می‌گیرد",
+  text:"از نگاه مشتری همه‌چیز یک تماس معمولی است؛ نه برنامه‌ای نصب می‌کند و نه اینترنتی لازم دارد.",
+  log:'<span class="dim">--:--:--</span> incoming call',status:"تماس ورودی"},
+ {icon:"net",node:"ارائه‌دهنده",sub:"SIP + RTP",title:"تماس روی شبکه IP به سرور می‌رسد",
+  text:"ارائه‌دهنده خط اینترنتی تماس را به Asterisk می‌رساند. در همین بخش مسیر است که SIP تماس را برقرار و RTP صدا را منتقل می‌کند.",
+  log:'<span class="ok">SIP</span> INVITE → 200 OK',status:"تماس برقرار شد"},
+ {icon:"server",node:"Asterisk",sub:"تلفن گویا",title:"تلفن گویا پاسخ می‌دهد و کد را می‌خواهد",
+  text:"Asterisk پیام خوش‌آمد فارسی را پخش می‌کند و از مشتری می‌خواهد کد طلا را با صفحه‌کلید وارد کند.",
+  log:'<span class="ok">IVR</span> welcome prompt played',status:"در انتظار ورود کد"},
+ {icon:"key",node:"ورود کد",sub:"DTMF",title:"رقم‌ها با DTMF به سامانه می‌رسند",
+  text:"هر کلید یک سیگنال مشخص است. کد طول ثابت ندارد؛ بعد از پایان ورود، سامانه آن را برای مشتری بازخوانی می‌کند.",
+  log:'<span class="ok">DTMF</span> digits received: 4821',status:"کد دریافت شد (نمونه)"},
+ {icon:"api",node:"API سایت",sub:"HTTPS",title:"Asterisk از سایت استعلام می‌کند",
+  text:"کد با یک درخواست HTTPS به API سایت فرستاده می‌شود و سایت آن را در پایگاه داده جست‌وجو می‌کند؛ بدون اتصال مستقیم Asterisk به پایگاه داده.",
+  log:'<span class="ok">HTTPS</span> GET code=4821 → 750',status:"پاسخ سایت: 750 (نمونه)"},
+ {icon:"voice",node:"اعلام عیار",sub:"پیام صوتی",title:"عیار با صدا اعلام می‌شود",
+  text:"پاسخ عددی سایت به پیام صوتی فارسی تبدیل و برای مشتری پخش می‌شود. تمام این سفر چند ثانیه طول می‌کشد.",
+  log:'<span class="warn">IVR</span> announcing result… <span class="ok">done</span>',status:"پایان سفر تماس"}
+];
+var jStep=0,jPlayInt=null;
+var jNodes=$("#jNodes"),jDots=$("#jDots");
+JOURNEY.forEach(function(s,i){
+  var d=document.createElement("div");
+  d.className="j-node";
+  d.innerHTML='<div class="ic">'+ICONS[s.icon]+'</div><b>'+s.node+'</b><span class="sub">'+s.sub+"</span>";
+  jNodes.appendChild(d);
+  var dot=document.createElement("button");
+  dot.setAttribute("aria-label","گام "+(i+1));
+  dot.innerHTML="<i></i>";
+  dot.addEventListener("click",function(){stopJourney();setJourney(i)});
+  jDots.appendChild(dot);
+});
+function setJourney(i){
+  jStep=Math.max(0,Math.min(JOURNEY.length-1,i));
+  var s=JOURNEY[jStep];
+  $$(".j-node",jNodes).forEach(function(el,j){
+    el.classList.toggle("now",j===jStep);
+    el.classList.toggle("passed",j<jStep);
+  });
+  $$("button",jDots).forEach(function(el,j){
+    el.classList.toggle("on",j===jStep);
+    el.classList.toggle("passed",j<jStep);
+  });
+  $("#jFill").style.width=(jStep/(JOURNEY.length-1)*100)+"%";
+  $("#jStepNo").textContent="STEP "+(jStep+1)+" / 6";
+  $("#jTitle").textContent=s.title;
+  $("#jText").textContent=s.text;
+  $("#jStatus").textContent=s.status;
+  var log='<div class="lh">CALL LOG</div>';
+  for(var k=0;k<=jStep;k++)log+="<div>"+JOURNEY[k].log+"</div>";
+  $("#jLog").innerHTML=log;
+  $("#jPrev").disabled=jStep===0;
+  $("#jNext").disabled=jStep===JOURNEY.length-1;
+}
+function stopJourney(){
+  if(jPlayInt){clearInterval(jPlayInt);jPlayInt=null}
+  $("#jPlay").querySelector("span").textContent="پخش خودکار";
+}
+$("#jPlay").addEventListener("click",function(){
+  if(jPlayInt){stopJourney();return}
+  if(jStep===JOURNEY.length-1)setJourney(0);
+  this.querySelector("span").textContent="توقف پخش";
+  jPlayInt=setInterval(function(){
+    if(jStep>=JOURNEY.length-1){stopJourney();return}
+    setJourney(jStep+1);
+    if(jStep>=JOURNEY.length-1)stopJourney();
+  },2400);
+});
+$("#jPrev").addEventListener("click",function(){stopJourney();setJourney(jStep-1)});
+$("#jNext").addEventListener("click",function(){stopJourney();setJourney(jStep+1)});
+$("#jReset").addEventListener("click",function(){stopJourney();setJourney(0)});
+setJourney(0);
+
+/* ================= SIP / RTP sequence ================= */
+var MSGS=[
+ {lane:"sip",dir:"to-left",lbl:"INVITE",fa:"درخواست تماس",
+  desc:"ارائه‌دهنده با پیام INVITE از Asterisk می‌خواهد تماس ورودی را بپذیرد؛ مثل زنگ‌زدن به درِ مرکز تلفن."},
+ {lane:"sip",dir:"to-right",lbl:"100 Trying",fa:"در حال بررسی",
+  desc:"Asterisk فوراً تأیید می‌کند که درخواست رسیده و در حال پردازش است تا ارائه‌دهنده منتظر بماند."},
+ {lane:"sip",dir:"to-right",lbl:"200 OK",fa:"تماس پاسخ داده شد",
+  desc:"Asterisk تماس را پاسخ می‌دهد. از این لحظه جلسه برقرار است و مسیر صدا آماده می‌شود."},
+ {lane:"sip",dir:"to-left",lbl:"ACK",fa:"تأیید نهایی",
+  desc:"ارائه‌دهنده با ACK پاسخ را تأیید می‌کند و برقراری تماس کامل می‌شود."},
+ {lane:"rtp",dir:"",lbl:"RTP media",fa:"جریان صدا",
+  desc:"حالا خودِ صدا در هر دو جهت جریان دارد: پیام خوش‌آمد و اعلام عیار به سمت مشتری، و صدا و رقم‌های او به سمت سامانه."},
+ {lane:"sip",dir:"to-left",lbl:"BYE",fa:"پایان تماس",
+  desc:"وقتی مشتری گوشی را می‌گذارد، پیام BYE جلسه را می‌بندد و منابع تماس آزاد می‌شوند."}
+];
+var seqBody=$("#seqBody");
+MSGS.forEach(function(m,i){
+  var d=document.createElement("div");
+  d.className="msg "+m.lane+" "+m.dir;
+  d.dataset.lane=m.lane;
+  d.innerHTML='<div class="arrow"></div><button class="lbl" type="button">'+m.lbl+' &nbsp;<small>'+m.fa+"</small></button>";
+  d.querySelector("button").addEventListener("click",function(){selectMsg(i)});
+  seqBody.appendChild(d);
+});
+function selectMsg(i){
+  $$(".msg",seqBody).forEach(function(el,j){el.classList.toggle("sel",j===i)});
+  $("#msgName").textContent=MSGS[i].lbl+" — "+MSGS[i].lane.toUpperCase();
+  $("#msgDesc").textContent=MSGS[i].desc;
+}
+selectMsg(0);
+$("#laneSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b)return;
+  $$("button",this).forEach(function(x){x.classList.toggle("on",x===b)});
+  var lane=b.dataset.lane;
+  $$(".msg",seqBody).forEach(function(el){
+    el.classList.toggle("dim",lane!=="both"&&el.dataset.lane!==lane);
+  });
+  $("#cardSip").className="lane-card"+(lane==="sip"?" hl-sip":"");
+  $("#cardRtp").className="lane-card"+(lane==="rtp"?" hl-rtp":"");
+  if(lane==="rtp")selectMsg(4);
+  if(lane==="sip")selectMsg(0);
+});
+
+/* ================= DTMF keypad ================= */
+var ROWF=[697,770,852,941],COLF=[1209,1336,1477];
+var KEYS=[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];
+var DIGIT_FA={"0":"صفر","1":"یک","2":"دو","3":"سه","4":"چهار","5":"پنج","6":"شش","7":"هفت","8":"هشت","9":"نه"};
+var code="", audioCtx=null;
+var keypad=$("#keypad"), wave=$("#wave");
+for(var w=0;w<36;w++){var bar=document.createElement("i");bar.style.height="6px";wave.appendChild(bar)}
+function drawWave(active){
+  $$("i",wave).forEach(function(el,i){
+    el.style.height=active?(8+Math.abs(Math.sin(i*0.85))*34)+"px":"6px";
+  });
+}
+function beep(f1,f2){
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var t=audioCtx.currentTime,g=audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.12,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+    g.connect(audioCtx.destination);
+    [f1,f2].forEach(function(f){
+      var o=audioCtx.createOscillator();o.type="sine";o.frequency.value=f;
+      o.connect(g);o.start(t);o.stop(t+0.24);
+    });
+  }catch(e){}
+}
+function drawCode(){
+  var out=$("#codeOut");
+  if(!code){out.innerHTML='<span class="ph">————</span>'}
+  else{out.innerHTML=code+'<span class="caret"></span>'}
+  $("#apiCodeHint").textContent="کد استعلام: "+(code||"4821")+(code?" (از فصل قبل)":" (نمونه)");
+}
+KEYS.forEach(function(k,i){
+  var row=Math.floor(i/3),col=i%3;
+  var b=document.createElement("button");
+  b.className="key";b.type="button";
+  b.innerHTML=k[0]+(k[1]?"<small>"+k[1]+"</small>":"<small>&nbsp;</small>");
+  b.setAttribute("aria-label","کلید "+k[0]);
+  b.addEventListener("click",function(){
+    b.classList.add("hit");
+    setTimeout(function(){b.classList.remove("hit")},180);
+    $("#freqVal").textContent=ROWF[row]+" + "+COLF[col]+" Hz";
+    drawWave(true);
+    setTimeout(function(){drawWave(false)},260);
+    beep(ROWF[row],COLF[col]);
+    if(/[0-9]/.test(k[0])){
+      if(code.length>=10){
+        $("#readbackTxt").innerHTML="«حداکثر طول کد نمونه همین‌قدر است؛ حالا «پایان ورود» را بزنید.»";
+        return;
+      }
+      code+=k[0];drawCode();
+      $("#readbackTxt").innerHTML="در حال دریافت رقم‌ها… <span class=\"amber\">"+faNum(code.length)+"</span> رقم وارد شده است.";
+    }else if(k[0]==="#"){
+      finishCode();
+    }else{
+      $("#readbackTxt").innerHTML="«کلید ستاره در این سامانه کاربردی ندارد؛ فقط رقم‌های کد را وارد کنید.»";
+    }
+  });
+  keypad.appendChild(b);
+});
+function finishCode(){
+  if(!code){
+    $("#readbackTxt").innerHTML="«هنوز کدی وارد نشده است. لطفاً کد طلا را با صفحه‌کلید وارد کنید.»";
+    return;
+  }
+  var spelled=code.split("").map(function(d){return DIGIT_FA[d]}).join("، ");
+  $("#readbackTxt").innerHTML="«کد واردشده: <span class=\"amber\">"+spelled+"</span>. در حال استعلام از سایت…»";
+}
+$("#dtmfDone").addEventListener("click",finishCode);
+$("#dtmfSample").addEventListener("click",function(){
+  code="4821";drawCode();
+  $("#freqVal").textContent="— + — Hz";
+  $("#readbackTxt").innerHTML="کد نمونه <span class=\"amber\">4821</span> وارد شد. حالا «پایان ورود و بازخوانی کد» را بزنید.";
+});
+$("#dtmfBack").addEventListener("click",function(){
+  code=code.slice(0,-1);drawCode();
+  if(!code){
+    $("#freqVal").textContent="— + — Hz";
+    $("#readbackTxt").innerHTML="«به سامانه استعلام عیار طلا خوش آمدید. لطفاً کد طلا را وارد کنید.»";
+  }else{
+    $("#readbackTxt").innerHTML="در حال دریافت رقم‌ها… <span class=\"amber\">"+faNum(code.length)+"</span> رقم وارد شده است.";
+  }
+});
+$("#dtmfClear").addEventListener("click",function(){
+  code="";drawCode();
+  $("#freqVal").textContent="— + — Hz";
+  $("#readbackTxt").innerHTML="«به سامانه استعلام عیار طلا خوش آمدید. لطفاً کد طلا را وارد کنید.»";
+});
+drawCode();
+
+/* ================= API simulator ================= */
+var apiBusy=false, apiTimeouts=[];
+function clearApiTimers(){apiTimeouts.forEach(clearTimeout);apiTimeouts=[]}
+function apiLater(fn,ms){apiTimeouts.push(setTimeout(fn,ms))}
+function setNode(id,cls){$(id).className="api-node"+(cls?" "+cls:"")}
+function pulseLink(id,dir){
+  var el=$(id);el.classList.remove("go","back");
+  void el.offsetWidth;
+  el.classList.add(dir);
+}
+var OUTCOMES={
+ found:{say:'«عیار طلای شما <span class="amber">۷۵۰</span> است.»',
+   sub:"پاسخ عددی 750 از سایت رسید و Asterisk آن را به پیام صوتی تبدیل کرد.",
+   lines:function(c){return [
+     '<span class="req">→ GET /api/purity?code='+c+"</span>",
+     '<span class="dim">  Host: (demo) · HTTPS</span>',
+     '<span class="ok">← 200 OK</span>',
+     '<span class="big">750</span>',
+     '<span class="dim">plain numeric result</span>']}},
+ notfound:{say:"«این کد پیدا نشد. لطفاً دوباره تلاش کنید.»",
+   sub:"سایت پاسخی برای این کد ندارد؛ مشتری به مرحله ورود کد برمی‌گردد و می‌تواند اصلاح کند.",
+   lines:function(c){return [
+     '<span class="req">→ GET /api/purity?code='+c+"</span>",
+     '<span class="dim">  Host: (demo) · HTTPS</span>',
+     '<span class="err">← 404 Not Found</span>',
+     '<span class="dim">no record for this code</span>']}},
+ timeout:{say:"«در حال حاضر ارتباط با سایت برقرار نیست. لطفاً بعداً تماس بگیرید.»",
+   sub:"زمان انتظار محدود تمام شد؛ تماس معطل نمی‌ماند و پیام خطای ارتباطی پخش می‌شود.",
+   lines:function(c){return [
+     '<span class="req">→ GET /api/purity?code='+c+"</span>",
+     '<span class="dim">  Host: (demo) · HTTPS</span>',
+     '<span class="dim">  waiting… waiting…</span>',
+     '<span class="err">✕ timeout — no response</span>']}}
+};
+$("#outcomeBtns").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||apiBusy)return;
+  clearApiTimers();
+  var kind=b.dataset.outcome, o=OUTCOMES[kind], c=code||"4821";
+  apiBusy=true;
+  $$("button",this).forEach(function(x){
+    x.className="btn"+(x===b?" on-"+kind:"");
+    x.disabled=true;
+  });
+  setNode("#nodeAst","busy");setNode("#nodeApi","");setNode("#nodeDb","");
+  $("#apiSay").textContent="در حال استعلام از سایت…";
+  $("#apiSaySub").textContent="درخواست HTTPS از Asterisk به API سایت ارسال شد.";
+  var lines=o.lines(c), body=$("#apiTermBody");
+  body.innerHTML="<div>"+lines[0]+"</div><div>"+lines[1]+"</div>";
+  pulseLink("#link1","go");
+  apiLater(function(){setNode("#nodeApi","busy")},750);
+  apiLater(function(){
+    if(kind!=="timeout"){pulseLink("#link2","go");setNode("#nodeDb","busy")}
+  },1200);
+  apiLater(function(){
+    if(kind==="found"){setNode("#nodeDb","ok");setNode("#nodeApi","ok");pulseLink("#link2","back")}
+    if(kind==="notfound"){setNode("#nodeDb","err");setNode("#nodeApi","busy");pulseLink("#link2","back")}
+    if(kind==="timeout"){setNode("#nodeApi","err")}
+  },2000);
+  apiLater(function(){
+    if(kind!=="timeout")pulseLink("#link1","back");
+    body.innerHTML=lines.map(function(l){return "<div>"+l+"</div>"}).join("");
+  },2550);
+  apiLater(function(){
+    setNode("#nodeAst",kind==="found"?"ok":kind==="notfound"?"busy":"err");
+    $("#apiSay").innerHTML=o.say;
+    $("#apiSaySub").textContent=o.sub;
+    apiBusy=false;
+    $$("#outcomeBtns button").forEach(function(x){x.disabled=false});
+  },3200);
+});
+
+/* ================= failure modes ================= */
+var FAILS=[
+ {id:"jitter",t:"تأخیر و نوسان شبکه",mono:"JITTER / DELAY",
+  impact:"بسته‌های صدا نامنظم و دیر می‌رسند؛ صدا بریده‌بریده و نامفهوم شنیده می‌شود، چون مکالمه زنده است و نمی‌شود منتظر ماند.",
+  response:"کیفیت شبکه یک الزام طراحی سامانه است: مسیر اینترنتی باید تأخیر کم و پایدار داشته باشد تا صدا قابل فهم بماند.",
+  stream:"بسته‌ها با فاصله‌های نامنظم می‌رسند",smono:"RTP · irregular arrival"},
+ {id:"loss",t:"گم‌شدن بسته‌های صدا",mono:"PACKET LOSS",
+  impact:"بخشی از بسته‌ها در مسیر گم می‌شوند و تکه‌هایی از صدا اصلاً به گوش مشتری نمی‌رسد.",
+  response:"برای صدای زنده، رسیدن سریع مهم‌تر از رسیدن تضمینی است؛ بسته خیلی دیررسیده دیگر کاربردی ندارد و منتظر ارسال دوباره‌اش نمی‌مانیم.",
+  stream:"بعضی بسته‌ها هرگز نمی‌رسند",smono:"RTP · missing packets"},
+ {id:"timeout",t:"پاسخ‌ندادن سایت",mono:"API TIMEOUT",
+  impact:"اگر سایت از کار بیفتد و سامانه منتظر بماند، مشتری در سکوت و انتظار نامحدود می‌ماند.",
+  response:"برای درخواست Asterisk زمان انتظار محدود تعیین شده است؛ بعد از آن پیام خطای ارتباطی پخش می‌شود و تماس معطل نمی‌ماند.",
+  stream:"درخواست می‌رود، پاسخی برنمی‌گردد",smono:"HTTPS · no response"},
+ {id:"wrong",t:"کد اشتباه یا ناموجود",mono:"WRONG CODE",
+  impact:"مشتری کد را اشتباه وارد می‌کند یا چنین کدی در سایت ثبت نشده است.",
+  response:"پیام روشن «کد پیدا نشد» پخش می‌شود و مشتری می‌تواند دوباره تلاش کند؛ درستی کد را پاسخ سایت مشخص می‌کند.",
+  stream:"کد به سایت می‌رسد اما رکوردی ندارد",smono:"API · 404 not found"},
+ {id:"security",t:"دسترسی غیرمجاز",mono:"SECURITY",
+  impact:"سامانه روی اینترنت و خط تلفنی واقعی کار می‌کند؛ دسترسی باز یعنی امکان سوءاستفاده از خط و سرور.",
+  response:"دسترسی به سرور و خط محدود و کنترل‌شده است و پایگاه داده هم مستقیم در معرض بیرون نیست؛ فقط API پاسخ استعلام را برمی‌گرداند.",
+  stream:"تلاش دسترسی غیرمجاز مسدود می‌شود",smono:"ACCESS · blocked"}
+];
+var failTabs=$("#failTabs");
+FAILS.forEach(function(f,i){
+  var b=document.createElement("button");
+  b.className="fail-tab";b.type="button";
+  b.innerHTML="<b>"+f.t+"</b><span>"+f.mono+"</span>";
+  b.addEventListener("click",function(){selectFail(i)});
+  failTabs.appendChild(b);
+});
+function drawStream(id){
+  var s=$("#stream");
+  s.innerHTML='<div class="axis"></div>';
+  var N=22,i,x,dot;
+  for(i=0;i<N;i++){
+    dot=document.createElement("span");
+    dot.className="pkt-dot";
+    x=4+i*(92/(N-1));
+    var y=50;
+    if(id==="jitter"){
+      x+=((i*37)%5-2)*1.1;
+      y=50+((i*53)%5-2)*9;
+      if(i%4===2)dot.classList.add("late");
+    }
+    if(id==="loss"&&(i===5||i===11||i===16))dot.classList.add("lost");
+    if(id==="timeout"&&i>12){dot.classList.add("lost");y=50+((i*29)%3-1)*8}
+    if(id==="wrong"&&i===N-1)dot.classList.add("blocked");
+    if(id==="security"&&i>13){dot.classList.add("lost")}
+    dot.style.left=x+"%";
+    dot.style.top=y+"%";
+    s.appendChild(dot);
+  }
+  if(id==="security"||id==="wrong"){
+    var g=document.createElement("span");
+    g.className="gate";
+    g.style.left=(id==="security"?62:96)+"%";
+    s.appendChild(g);
+  }
+}
+function selectFail(i){
+  var f=FAILS[i];
+  $$(".fail-tab",failTabs).forEach(function(el,j){el.classList.toggle("on",j===i)});
+  $("#failImpact").textContent=f.impact;
+  $("#failResponse").textContent=f.response;
+  $("#streamLbl").textContent=f.stream;
+  $("#streamMono").textContent=f.smono;
+  drawStream(f.id);
+}
+selectFail(0);
+
+/* ================= concept map ================= */
+var CONCEPTS=[
+ {id:"voip",mono:"VoIP",fa:"صدا روی IP",x:50,y:14,
+  text:"<b>VoIP</b> صدا را به داده دیجیتال تبدیل و روی شبکه IP منتقل می‌کند؛ همان شبکه‌ای که سایت‌ها و فایل‌ها روی آن جابه‌جا می‌شوند."},
+ {id:"sip",mono:"SIP",fa:"مدیریت تماس",x:84,y:35,
+  text:"<b>SIP</b> تماس را برقرار، مدیریت و قطع می‌کند: INVITE، پاسخ 200 OK، تأیید ACK و در پایان BYE."},
+ {id:"rtp",mono:"RTP",fa:"جریان صدا",x:16,y:35,
+  text:"<b>RTP</b> خودِ صدای مکالمه را در طول تماس منتقل می‌کند؛ پیام خوش‌آمد تا اعلام عیار از این مسیر می‌گذرد."},
+ {id:"dtmf",mono:"DTMF",fa:"رقم‌های صفحه‌کلید",x:84,y:73,
+  text:"<b>DTMF</b> رقم‌های واردشده مشتری را به سامانه می‌رساند؛ کد طول ثابت ندارد و بعد از ورود بازخوانی می‌شود."},
+ {id:"api",mono:"API",fa:"پل به سایت",x:16,y:73,
+  text:"<b>API</b> تماس تلفنی را به اطلاعات زنده سایت وصل می‌کند و پاسخ عددی ساده برمی‌گرداند، بدون اتصال مستقیم به پایگاه داده."},
+ {id:"db",mono:"DATABASE",fa:"دفتر ثبت اطلاعات",x:50,y:86,
+  text:"<b>پایگاه داده</b> کدها و عیارها را نگه می‌دارد؛ هر به‌روزرسانی سایت، پاسخ تلفن گویا را هم تازه می‌کند."}
+];
+var mapWrap=$("#mapWrap"),mapLines=$("#mapLines");
+CONCEPTS.forEach(function(c){
+  var ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+  ln.setAttribute("x1",50);ln.setAttribute("y1",50);
+  ln.setAttribute("x2",c.x);ln.setAttribute("y2",c.y);
+  ln.dataset.id=c.id;
+  mapLines.appendChild(ln);
+});
+var center=document.createElement("button");
+center.className="concept center";center.type="button";
+center.style.right="50%";center.style.top="50%";
+center.innerHTML="<b>تلفن گویا</b><span class=\"mono\">ASTERISK · IVR</span>";
+center.addEventListener("click",function(){
+  $$(".concept",mapWrap).forEach(function(el){el.classList.toggle("on",el===center)});
+  $$("line",mapLines).forEach(function(el){el.classList.remove("hl")});
+  $("#conceptMono").textContent="IVR";
+  $("#conceptText").innerHTML="<b>Asterisk</b> اپراتور این سامانه است: تماس را پاسخ می‌دهد، کد را می‌گیرد، از API استعلام می‌کند و عیار را اعلام می‌کند.";
+});
+mapWrap.appendChild(center);
+CONCEPTS.forEach(function(c){
+  var b=document.createElement("button");
+  b.className="concept";b.type="button";b.dataset.id=c.id;
+  b.style.right=(100-c.x)+"%";b.style.top=c.y+"%";
+  b.innerHTML="<b>"+c.fa+"</b><span class=\"mono\">"+c.mono+"</span>";
+  b.addEventListener("click",function(){
+    $$(".concept",mapWrap).forEach(function(el){el.classList.toggle("on",el===b)});
+    $$("line",mapLines).forEach(function(el){el.classList.toggle("hl",el.dataset.id===c.id)});
+    $("#conceptMono").textContent=c.mono;
+    $("#conceptText").innerHTML=c.text;
+  });
+  mapWrap.appendChild(b);
+});
+center.click();
+
+/* ================= keyboard, theme & fullscreen ================= */
+function toggleTheme(){
+  var dark=document.body.classList.toggle("dark");
+  $("#themeBtn").textContent=dark?"تم روشن":"تم تیره";
+}
+$("#themeBtn").addEventListener("click",toggleTheme);
+
+function toggleFs(){
+  if(document.fullscreenElement){document.exitFullscreen()}
+  else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen()}
+}
+$("#fsBtn").addEventListener("click",toggleFs);
+
+var dtmfKeyMap={"1":0,"2":1,"3":2,"4":3,"5":4,"6":5,"7":6,"8":7,"9":8,"*":9,"0":10,"#":11};
+document.addEventListener("keydown",function(e){
+  var tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea")return;
+  if(e.key==="f"||e.key==="F"){toggleFs();return}
+  if(e.key==="t"||e.key==="T"){toggleTheme();return}
+  if(cur===3){
+    if(Object.prototype.hasOwnProperty.call(dtmfKeyMap,e.key)){
+      e.preventDefault();
+      var kbtns=$$(".key",keypad);
+      if(kbtns[dtmfKeyMap[e.key]])kbtns[dtmfKeyMap[e.key]].click();
+      return;
+    }
+    if(e.key==="Backspace"){
+      e.preventDefault();
+      $("#dtmfBack").click();
+      return;
+    }
+  }
+  if(e.key==="ArrowLeft"||e.key==="PageDown"){e.preventDefault();go(cur+1)}
+  else if(e.key==="ArrowRight"||e.key==="PageUp"){e.preventDefault();go(cur-1)}
+  else if(e.key===" "&&tag!=="button"){e.preventDefault();go(cur+1)}
+  else if(e.key==="Home"){go(0)}
+  else if(e.key==="End"){go(6)}
+  else if(/^[1-7]$/.test(e.key)){go(+e.key-1)}
+});
+go(0);
+</script>
+</body>
+</html>
