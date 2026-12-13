@@ -727,7 +727,7 @@ body.classic .concept-detail .big-mono{color:#0f6b63}
 <div class="app">
 
   <!-- ===== chapter rail ===== -->
-  <aside class="rail" aria-label="فهرست فصل‌ها">
+  <aside class="rail" aria-label="فهرست اسلاید‌ها">
     <div class="rail-brand">
       <div class="course">شبکه‌های کامپیوتری · دکتر خانپور</div>
       <h1>از شماره‌گیری تا پاسخ</h1>
@@ -736,7 +736,7 @@ body.classic .concept-detail .big-mono{color:#0f6b63}
     <nav id="railNav"></nav>
     <div class="rail-foot">
       <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-      <div class="rail-meta"><span id="railMeta">فصل ۱ از ۷</span><span>ارائه تعاملی</span></div>
+      <div class="rail-meta"><span id="railMeta">اسلاید ۱ از ۷</span><span>ارائه تعاملی</span></div>
     </div>
   </aside>
 
@@ -925,7 +925,7 @@ body.classic .concept-detail .big-mono{color:#0f6b63}
               <li><span class="dot"></span><span><b>بازخوانی کد:</b> پس از ورود، ارقام کد رقم‌به‌رقم برای اطمینان مشتری تکرار می‌شوند.</span></li>
               <li><span class="dot"></span><span>درست یا غلط بودن کد را <b>پاسخ سایت</b> مشخص می‌کند، نه خود سرور تلفن گویا.</span></li>
             </ul>
-            <div class="takeaway"><div class="box"><span class="lbl">TRY IT</span>خودتان یک کد نمونه وارد کنید و «پایان ورود» را بزنید؛ این کد در فصل بعد برای استعلام API استفاده می‌شود.</div></div>
+            <div class="takeaway"><div class="box"><span class="lbl">TRY IT</span>خودتان یک کد نمونه وارد کنید و «پایان ورود» را بزنید؛ این کد در اسلاید بعد برای استعلام API استفاده می‌شود.</div></div>
           </div>
           <div class="sim">
             <div class="sim-head"><span class="ttl">صفحه‌کلید تلفن — آزمایش زنده DTMF</span><span class="tag">DTMF KEYPAD</span><span class="spacer"></span><span class="hint">صدای هر کلید هم پخش می‌شود</span></div>
@@ -1094,10 +1094,10 @@ body.classic .concept-detail .big-mono{color:#0f6b63}
     <footer class="bottombar">
       <button class="nav-btn" id="prevBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
-        فصل قبل
+        اسلاید قبل
       </button>
       <button class="nav-btn next" id="nextBtn">
-        فصل بعد
+        اسلاید بعد
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <span class="counter" id="counter">1 / 7</span>
@@ -1150,7 +1150,7 @@ function go(i){
     el.classList.toggle("done",j!==i&&!!visited[j]);
   });
   $("#progressFill").style.width=((i+1)/7*100)+"%";
-  $("#railMeta").textContent="فصل "+faNum(i+1)+" از ۷";
+  $("#railMeta").textContent="اسلاید "+faNum(i+1)+" از ۷";
   $("#crumbTitle").textContent=CHAPTERS[i].t;
   $("#counter").textContent=(i+1)+" / 7";
   $("#prevBtn").disabled=i===0;
@@ -1323,7 +1323,7 @@ function drawCode(){
   var out=$("#codeOut");
   if(!code){out.innerHTML='<span class="ph">————</span>'}
   else{out.innerHTML=code+'<span class="caret"></span>'}
-  $("#apiCodeHint").textContent="کد استعلام: "+(code||"4821")+(code?" (از فصل قبل)":" (نمونه)");
+  $("#apiCodeHint").textContent="کد استعلام: "+(code||"4821")+(code?" (از اسلاید قبل)":" (نمونه)");
 }
 KEYS.forEach(function(k,i){
   var row=Math.floor(i/3),col=i%3;
